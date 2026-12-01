@@ -2907,16 +2907,23 @@ fn rewrite_trigger_sql_for_column_rename(
     // Check if this trigger references the column being renamed
     // We need to check if the column exists in the table being renamed
     let target_table_name = normalize_ident(table_name);
-    if resolver
+    let target_table = resolver
         .with_schema(target_database_id, |schema| {
             schema.get_btree_table(NamespaceId::ROOT, &target_table_name)
         })
-        .is_none()
-    {
-        return Err(LimboError::ParseError(format!(
-            "target table not found: {target_table_name}"
-        )));
-    }
+        .ok_or_else(|| {
+            LimboError::ParseError(format!("target table not found: {target_table_name}"))
+        })?;
+    let post_rename_table = {
+        let mut table = target_table.as_ref().clone();
+        if let Some((index, _)) = table.get_column(&old_col_norm) {
+            if let Some(old) = table.columns()[index].name.clone() {
+                table.rename_column_in_keys(&old, new_column);
+            }
+            table.columns_mut()[index].name = Some(new_column.to_string());
+        }
+        table
+    };
 
     // Rewrite UPDATE OF column list if renaming a column in the trigger's owning table
     let is_renaming_trigger_table = trigger_table_name == target_table_name;
@@ -3048,55 +3055,34 @@ fn rewrite_trigger_sql_for_column_rename(
     };
     let new_sql = dialect.renamed_schema_sql(trigger_sql, &rewritten, rendered, quoting)?;
 
-    // Validate the rewritten trigger against the dropped column.
-    //
-    // For temp-schema triggers the `UPDATE sqlite_schema` recompile
-    // backstop never runs (temp rows are rewritten in-place), so we
-    // need an explicit validation pass here. We only run it when the
-    // trigger's owning table IS the altered table — i.e. when the
-    // rename actually changes columns the trigger's NEW/OLD refs
-    // bind against. Cross-table references inside the trigger body
-    // (e.g. `SELECT other_col FROM other_table` where the rename is
-    // on `other_table`) are already handled by the per-expression
-    // rewrite above and don't need the extra pass; `validate_trigger_
-    // columns_after_drop` only resolves against the trigger's owning
-    // table and would false-positive on such cross-table refs.
-    //
-    // The old guard was `trigger_db == TEMP && target_db == TEMP`
-    // which silently skipped TEMP-trigger-on-MAIN (case C:
-    // `CREATE TEMP TRIGGER tr ON main.t`); adding
-    // `is_renaming_trigger_table` restores that coverage without
-    // breaking cross-table body refs.
-    if trigger_database_id == crate::TEMP_DB_ID
-        && is_renaming_trigger_table
-        && !new_column.eq_ignore_ascii_case(&old_col_norm)
-    {
-        let rewritten_trigger = crate::schema::Trigger::new(
-            trigger_name.name.as_str().to_string(),
-            new_sql.clone(),
-            tbl_name.name.as_str().to_string(),
-            time,
-            new_event,
-            for_each_row,
-            new_when_clause.as_deref().cloned(),
-            new_commands.clone(),
-            temporary,
-            Some(target_database_id),
-        );
-        if let Some(bad_column) = validate_trigger_columns_after_drop(
-            &rewritten_trigger,
-            &target_table_name,
-            trigger_table.as_ref(),
-            resolver,
-            trigger_database_id,
-            target_database_id,
-        )? {
-            return Err(LimboError::ParseError(format!(
-                "error in trigger {}: no such column: {}",
-                trigger_name.name.as_str(),
-                bad_column
-            )));
-        }
+    // SQLite reparses every schema object after ALTER TABLE RENAME COLUMN,
+    // so an unresolvable column reference in any trigger fails the rename,
+    // whether or not the trigger names the renamed table.
+    let rewritten_trigger = crate::schema::Trigger::new(
+        trigger_name.name.as_str().to_string(),
+        new_sql.clone(),
+        tbl_name.name.as_str().to_string(),
+        time,
+        new_event,
+        for_each_row,
+        new_when_clause.as_deref().cloned(),
+        new_commands.clone(),
+        temporary,
+        Some(target_database_id),
+    );
+    if let Some(bad_column) = validate_trigger_columns_after_drop(
+        &rewritten_trigger,
+        &target_table_name,
+        &post_rename_table,
+        resolver,
+        trigger_database_id,
+        target_database_id,
+    )? {
+        return Err(LimboError::ParseError(format!(
+            "error in trigger {}: no such column: {}",
+            trigger_name.name.as_str(),
+            bad_column
+        )));
     }
 
     Ok(new_sql)

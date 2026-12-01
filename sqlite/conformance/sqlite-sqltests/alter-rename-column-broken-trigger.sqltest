@@ -1,0 +1,25 @@
+@database :memory:
+
+@cross-check-integrity
+test rename-column-with-broken-trigger {
+    CREATE TABLE t(z);
+    CREATE TABLE s(k TEXT PRIMARY KEY, v BLOB) WITHOUT ROWID;
+    CREATE TABLE au(id INTEGER PRIMARY KEY AUTOINCREMENT, x);
+    CREATE TRIGGER tr AFTER INSERT ON t BEGIN INSERT INTO au(x) VALUES(new.a); END;
+    ALTER TABLE s RENAME COLUMN v TO w;
+}
+expect error {
+    error in trigger (main\.)?tr: no such column: new\.a
+}
+
+test rename-column-with-valid-trigger {
+    CREATE TABLE t(a);
+    CREATE TABLE s(k TEXT PRIMARY KEY, v BLOB) WITHOUT ROWID;
+    CREATE TABLE au(id INTEGER PRIMARY KEY AUTOINCREMENT, x);
+    CREATE TRIGGER tr AFTER INSERT ON t BEGIN INSERT INTO au(x) VALUES(new.a); END;
+    ALTER TABLE s RENAME COLUMN v TO w;
+    SELECT sql FROM sqlite_schema WHERE name = 's';
+}
+expect {
+    CREATE TABLE s(k TEXT PRIMARY KEY, w BLOB) WITHOUT ROWID
+}
