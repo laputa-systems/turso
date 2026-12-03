@@ -1,4 +1,5 @@
 use turso_core::ast;
+use turso_core::dialect::RenameQuoting;
 use turso_core::namespace::NamespaceId;
 use turso_core::schema::alter_table::{
     rewrite_select_table_refs, rewrite_view_sql_for_column_rename,
@@ -80,6 +81,7 @@ fn rename_column_rewrites_a_view_against_the_table_of_its_namespace() {
         "main",
         "b",
         "x",
+        RenameQuoting::WhereQuoted,
     )
     .unwrap()
     .expect("view should be rewritten");
@@ -104,6 +106,7 @@ fn test_rewrite_view_sql_select_table_branch() {
         "main",
         "b",
         "c",
+        RenameQuoting::WhereQuoted,
     )
     .unwrap()
     .expect("view should be rewritten");
@@ -125,6 +128,7 @@ fn test_rewrite_view_sql_sub_branch() {
         "main",
         "b",
         "c",
+        RenameQuoting::WhereQuoted,
     )
     .unwrap()
     .expect("view should be rewritten");
@@ -146,6 +150,7 @@ fn test_rewrite_view_sql_table_call_branch() {
         "main",
         "b",
         "c",
+        RenameQuoting::WhereQuoted,
     )
     .unwrap()
     .expect("view should be rewritten");
@@ -167,6 +172,7 @@ fn test_rewrite_view_sql_compound_branch() {
         "main",
         "b",
         "c",
+        RenameQuoting::WhereQuoted,
     )
     .unwrap()
     .expect("view should be rewritten");
@@ -190,6 +196,7 @@ fn test_rewrite_view_sql_cte_branch() {
         "main",
         "b",
         "c",
+        RenameQuoting::WhereQuoted,
     )
     .unwrap()
     .expect("view should be rewritten");
@@ -220,6 +227,7 @@ fn test_rewrite_view_sql_cte_branch_with_explicit_columns() {
         "main",
         "b",
         "c",
+        RenameQuoting::WhereQuoted,
     )
     .unwrap()
     .expect("view should be rewritten");
@@ -333,6 +341,7 @@ fn test_rewrite_view_sql_join_on_branch() {
         "main",
         "b",
         "c",
+        RenameQuoting::WhereQuoted,
     )
     .unwrap()
     .expect("view should be rewritten");
@@ -359,6 +368,7 @@ fn test_rewrite_view_sql_join_using_branch() {
         "main",
         "b",
         "c",
+        RenameQuoting::WhereQuoted,
     )
     .unwrap_err();
     assert!(
@@ -381,6 +391,7 @@ fn test_rewrite_view_sql_group_by_having_branch() {
         "main",
         "b",
         "c",
+        RenameQuoting::WhereQuoted,
     )
     .unwrap()
     .expect("view should be rewritten");
@@ -408,6 +419,7 @@ fn test_rewrite_view_sql_window_clause_branch() {
         "main",
         "b",
         "c",
+        RenameQuoting::WhereQuoted,
     )
     .unwrap()
     .expect("view should be rewritten");
@@ -440,6 +452,7 @@ fn test_rewrite_view_sql_limit_offset_branch() {
         "main",
         "b",
         "c",
+        RenameQuoting::WhereQuoted,
     )
     .unwrap()
     .expect("view should be rewritten");
@@ -464,6 +477,7 @@ fn test_rewrite_view_sql_values_branch() {
         "main",
         "b",
         "c",
+        RenameQuoting::WhereQuoted,
     )
     .unwrap()
     .expect("view should be rewritten");
