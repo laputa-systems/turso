@@ -115,3 +115,4 @@ postgres/conformance/pgdump/results/
 .amp/portals/*
 sqlite/conformance/upstream/logs/
 sqlite/conformance/upstream/scratch/
+.tox/
