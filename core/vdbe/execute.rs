@@ -3592,6 +3592,32 @@ pub fn op_blob_len(
     Ok(InsnFunctionStepResult::Step)
 }
 
+pub fn op_record_byte_lengths(
+    _program: &Program,
+    state: &mut ProgramState,
+    insn: &Insn,
+    _connection: &Arc<Connection>,
+    _pager: &Arc<Pager>,
+) -> InsnResult {
+    load_insn!(RecordByteLengths { cursor, columns, dest }, insn);
+    let Some(Cursor::BTree(cursor, ..)) = state.cursors[*cursor].as_mut() else {
+        return Err(LimboError::InternalError("record lengths require a b-tree cursor".to_string()).into());
+    };
+    let (mut header, _) = return_if_io!(state, cursor.record_columns());
+    let mut bytes: crate::ValueBlob = TursoAllocExt::new();
+    bytes.try_reserve(columns.saturating_mul(8))?;
+    for _ in 0..*columns {
+        let length = match header.next().transpose()? {
+            Some((_, length, serial)) if serial >= 12 => length as u64,
+            _ => 0,
+        };
+        bytes.extend_from_slice(&length.to_le_bytes());
+    }
+    state.registers[*dest].set_value(Value::Blob(bytes));
+    state.pc += 1;
+    Ok(InsnFunctionStepResult::Step)
+}
+
 /// Write a blob's bytes into a column's value at an offset, in place — the VDBE
 /// backing for sqlite3_blob_write.
 pub fn op_blob_write(

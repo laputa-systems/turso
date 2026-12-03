@@ -277,6 +277,74 @@ fn check_column_writable(
 }
 
 impl Connection {
+    /// Return an unshadowed SQLite rowid alias for a rowid table.
+    ///
+    /// # Errors
+    /// Returns an error if the table is inaccessible, has no rowid, or shadows every alias.
+    pub fn unshadowed_rowid_alias(&self, table: &str) -> Result<&'static str> {
+        self.with_schema_mut(|schema| {
+            let tbl = schema.get_btree_table(NamespaceId::ROOT, table)
+                .ok_or_else(|| LimboError::InternalError(format!("no such table: {table}")))?;
+            check_blob_privileges(self, schema, &tbl.name, false)?;
+            if !tbl.has_rowid { return Err(LimboError::InternalError(format!("cannot open table without rowid: {table}"))); }
+            ["rowid", "_rowid_", "oid"].into_iter().find(|alias| {
+                !tbl.columns().iter().any(|column| column.name.as_deref().is_some_and(|name| name.eq_ignore_ascii_case(alias)))
+            }).ok_or_else(|| LimboError::InternalError(format!("all rowid aliases are shadowed: {table}")))
+        })?
+    }
+    /// Read stored TEXT and BLOB lengths in physical column order without loading values.
+    /// Numeric and NULL fields are represented by zero. Callers requiring a stable
+    /// result across multiple calls must hold a transaction on this connection.
+    ///
+    /// # Errors
+    /// Returns an error if the table or row cannot be read, or its record header is invalid.
+    pub fn record_byte_lengths(self: &Arc<Self>, table: &str, rowid: i64) -> Result<Vec<u64>> {
+        if self.mvcc_enabled() {
+            return Err(LimboError::InternalError("record lengths are not supported in MVCC mode".to_string()));
+        }
+        crate::translate::row_security::check_blob_open(self, table, false)?;
+        let table_ref = self.with_schema_mut(|schema| {
+            let tbl = schema.get_btree_table(NamespaceId::ROOT, table)
+                .ok_or_else(|| LimboError::InternalError(format!("no such table: {table}")))?;
+            check_blob_privileges(self, schema, &tbl.name, false)?;
+            if !tbl.has_rowid { return Err(LimboError::InternalError(format!("cannot open table without rowid: {table}"))); }
+            Ok(tbl)
+        })??;
+        let columns = table_ref.columns().len();
+        let root = table_ref.root_page;
+        let mut b = new_program_builder(self, StatementAllocationSite::ProgramBuilder, || {
+            ProgramBuilder::new(QueryMode::Normal, None, ProgramBuilderOpts::new(1, 64, 16))
+        })?;
+        b.prologue();
+        b.begin_read_operation().map_err(|_| LimboError::InternalError("record length txn setup".to_string()))?;
+        let cursor = b.alloc_cursor_id(CursorType::BTreeTable(table_ref));
+        b.emit_insn(Insn::OpenRead { cursor_id: cursor, root_page: root, db: 0 });
+        let row = b.alloc_register();
+        b.emit_insn(Insn::Integer { value: rowid, dest: row });
+        let missing = b.allocate_label();
+        let done = b.allocate_label();
+        b.emit_insn(Insn::SeekRowid { cursor_id: cursor, src_reg: row, target_pc: missing });
+        let lengths = b.alloc_register();
+        b.emit_insn(Insn::RecordByteLengths { cursor, columns, dest: lengths });
+        b.emit_result_row(lengths, 1);
+        b.emit_insn(Insn::Goto { target_pc: done });
+        b.preassign_label_to_next_insn(missing);
+        b.emit_halt_err(1, format!("no such rowid: {rowid}"));
+        b.preassign_label_to_next_insn(done);
+        self.with_schema_mut(|schema| b.epilogue(schema))?;
+        let program = build_program(b, self, false, "record byte lengths")
+            .map_err(|e| LimboError::InternalError(format!("record length program build failed: {e}")))?;
+        let pager = self.get_pager();
+        let mut stmt = Statement::new(program, self.clone(), pager.clone(), QueryMode::Normal, 0)?;
+        let bytes = match pump_step(&mut stmt, &pager)? {
+            StepOutcome::Row => match stmt.row().expect("a row was returned").get_values().next() {
+                Some(Value::Blob(bytes)) => bytes.clone(),
+                _ => return Err(LimboError::InternalError("invalid record lengths".to_string())),
+            },
+            StepOutcome::Done => return Err(LimboError::InternalError(format!("no such rowid: {rowid}"))),
+        };
+        Ok(bytes.chunks_exact(8).map(|chunk| u64::from_le_bytes(chunk.try_into().expect("eight-byte chunk"))).collect())
+    }
     /// Open an incremental-blob handle to `column` of the row with `rowid` in `table`
     /// (`sqlite3_blob_open`). `read_write` requests write access.
     pub fn blob_open(

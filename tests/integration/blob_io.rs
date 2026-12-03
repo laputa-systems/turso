@@ -950,3 +950,18 @@ fn blob_open_checks_the_privileges_of_the_current_role() {
     blob.write(0, &[1, 2, 3]).unwrap();
     blob.close().unwrap();
 }
+
+#[test]
+fn record_byte_lengths_use_header_and_unshadowed_rowid() {
+    let conn = fresh_db_with_opts(DatabaseOpts::new().with_without_rowid(true));
+    exec(&conn, "CREATE TABLE sized(rowid BLOB, number INTEGER, text TEXT, data BLOB)");
+    exec(&conn, "INSERT INTO sized VALUES (zeroblob(1048576), 123, 'λ', zeroblob(65537))");
+    assert_eq!(conn.unshadowed_rowid_alias("sized").unwrap(), "_rowid_");
+    assert_eq!(conn.record_byte_lengths("sized", 1).unwrap(), vec![1048576, 0, 2, 65537]);
+    assert!(conn.record_byte_lengths("sized", 2).is_err());
+    exec(&conn, "ALTER TABLE sized ADD COLUMN _rowid_ INTEGER");
+    exec(&conn, "ALTER TABLE sized ADD COLUMN oid INTEGER");
+    assert!(conn.unshadowed_rowid_alias("sized").is_err());
+    exec(&conn, "CREATE TABLE no_rowid(k TEXT PRIMARY KEY) WITHOUT ROWID");
+    assert!(conn.unshadowed_rowid_alias("no_rowid").is_err());
+}

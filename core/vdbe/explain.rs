@@ -930,6 +930,10 @@ pub fn insn_to_row(
                 0,
                 format!("r[{dest}]=byte length of blob(cur={cursor} col={column})"),
             ),
+            Insn::RecordByteLengths { cursor, columns, dest } => (
+                "RecordByteLengths", *cursor as i64, *columns as i64, *dest as i64,
+                Value::build_text(""), 0, String::new(),
+            ),
             Insn::ArrayConcat { lhs, rhs, dest } => (
                 "ArrayConcat",
                 *lhs as i64,

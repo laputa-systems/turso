@@ -1141,6 +1141,11 @@ pub enum Insn {
         column: usize,
         dest: usize,
     },
+    RecordByteLengths {
+        cursor: CursorID,
+        columns: usize,
+        dest: usize,
+    },
     /// Concatenate/append/prepend arrays. PostgreSQL-compatible semantics:
     /// - blob || blob → array_cat
     /// - blob || scalar → array_append
@@ -2526,6 +2531,7 @@ impl InsnVariants {
             InsnVariants::BlobRead => execute::op_blob_read,
             InsnVariants::BlobWrite => execute::op_blob_write,
             InsnVariants::BlobLen => execute::op_blob_len,
+            InsnVariants::RecordByteLengths => execute::op_record_byte_lengths,
             InsnVariants::ArrayConcat => execute::op_array_concat,
             InsnVariants::ArraySetElement => execute::op_array_set_element,
             InsnVariants::ArraySlice => execute::op_array_slice,
