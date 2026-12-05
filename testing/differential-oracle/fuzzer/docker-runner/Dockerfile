@@ -1,8 +1,4 @@
-FROM lukemathwalker/cargo-chef:latest-rust-1.88.0 AS chef
-RUN apt update \
-    && apt install -y git libssl-dev pkg-config\
-    && apt clean \
-    && rm -rf /var/lib/apt/lists/*
+FROM lukemathwalker/cargo-chef:latest-rust-1.88.0-slim-bookworm AS chef
 WORKDIR /app
 
 #
@@ -58,17 +54,19 @@ RUN cargo build --bin differential_fuzzer
 # The final image.
 #
 
-FROM debian:bookworm-slim AS runtime
-# Install Bun (we want to use a fancy shell so we can e.g. post github issues when simulator fails)
-RUN apt-get update && apt-get install -y \
-    curl \
-    unzip \
-    ca-certificates \
-    libssl3 \
-    openssl \
-    && curl -fsSL https://bun.sh/install | bash \
-    && ln -s /root/.bun/bin/bun /usr/local/bin/bun \
+# Bun and the CA bundle are copied from other stages so that the runtime image has no
+# OpenSSL: the Debian ca-certificates package depends on openssl, and curl on libssl3.
+FROM oven/bun:1-slim AS bun
+
+FROM debian:bookworm-slim AS certs
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
+
+FROM debian:bookworm-slim AS runtime
+# Bun is the shell of the runner (we want to use a fancy shell so we can e.g. post github issues when simulator fails)
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=certs /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 
 # Accept git hash as build argument
 ARG GIT_HASH
