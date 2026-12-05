@@ -125,7 +125,7 @@ compute_source_hash() {
     {
         find "$LIMBO_ROOT/core" "$LIMBO_ROOT/bindings/java/rs_src" -name "*.rs" -type f 2>/dev/null
         find "$LIMBO_ROOT/bindings/java/src" -name "*.java" -type f 2>/dev/null
-    } | sort | xargs cat 2>/dev/null | shasum -a 256 | cut -d' ' -f1
+    } | sort | xargs cat 2>/dev/null | sha256sum | cut -d' ' -f1
 }
 
 CURRENT_HASH=$(compute_source_hash)
@@ -190,10 +190,10 @@ if [[ "$FIRST_SETUP" -eq 1 ]]; then
         echo "Patch failed, applying manual fix..."
         # Manual fix: replace the two problematic queries
         # Line 277-278: table/view query
-        sed -i.bak 's|"SELECT name, type as category, sql FROM sqlite_master UNION "|"SELECT name, type as category, sql FROM sqlite_master GROUP BY name;")) { // Limbo fix|g' "$SCHEMA_FILE"
-        sed -i.bak '/sqlite_temp_master WHERE type=.table/d' "$SCHEMA_FILE"
+        sed 's|"SELECT name, type as category, sql FROM sqlite_master UNION "|"SELECT name, type as category, sql FROM sqlite_master GROUP BY name;")) { // Limbo fix|g' "$SCHEMA_FILE" > "$SCHEMA_FILE.tmp" && mv "$SCHEMA_FILE.tmp" "$SCHEMA_FILE"
+        sed '/sqlite_temp_master WHERE type=.table/d' "$SCHEMA_FILE" > "$SCHEMA_FILE.tmp" && mv "$SCHEMA_FILE.tmp" "$SCHEMA_FILE"
         # Line 325: index query
-        sed -i.bak "s|UNION SELECT name FROM sqlite_temp_master WHERE type='index'||g" "$SCHEMA_FILE"
+        sed "s|UNION SELECT name FROM sqlite_temp_master WHERE type='index'||g" "$SCHEMA_FILE" > "$SCHEMA_FILE.tmp" && mv "$SCHEMA_FILE.tmp" "$SCHEMA_FILE"
     fi
 fi
 
@@ -269,7 +269,7 @@ if [[ -d "$SQLANCER_DIR/logs/limbo" ]]; then
     echo "=== SQLancer Log Summary ==="
     for logfile in "$SQLANCER_DIR/logs/limbo"/*-cur.log; do
         if [[ -f "$logfile" ]]; then
-            total=$(grep -c "^CREATE\|^INSERT\|^UPDATE\|^DELETE\|^SELECT\|^PRAGMA" "$logfile" 2>/dev/null || echo 0)
+            total=$(grep -cE "^CREATE|^INSERT|^UPDATE|^DELETE|^SELECT|^PRAGMA" "$logfile" 2>/dev/null || echo 0)
             creates=$(grep -c "^CREATE TABLE" "$logfile" 2>/dev/null || echo 0)
             inserts=$(grep -c "^INSERT" "$logfile" 2>/dev/null || echo 0)
             updates=$(grep -c "^UPDATE" "$logfile" 2>/dev/null || echo 0)

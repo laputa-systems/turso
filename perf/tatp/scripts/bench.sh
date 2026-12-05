@@ -86,7 +86,7 @@ DEVICE="$(df --output=source "$DB_DIR" | tail -1)"
 PARENT="$(lsblk -no PKNAME "$DEVICE" 2>/dev/null | head -1)"
 DISK="$(lsblk -dno MODEL "/dev/${PARENT:-$(basename "$DEVICE")}" 2>/dev/null | sed 's/ *$//')"
 FSTYPE="$(df --output=fstype "$DB_DIR" | tail -1)"
-echo "=== $(date) platform: $CPU, $(nproc) hardware threads, Linux $(uname -r), disk ${DISK:-unknown} ($FSTYPE on $DEVICE)" >> "$LOG"
+echo "=== $(date) platform: $CPU, $(getconf _NPROCESSORS_ONLN) hardware threads, Linux $(uname -r), disk ${DISK:-unknown} ($FSTYPE on $DEVICE)" >> "$LOG"
 echo "=== sizes \"$SIZES\" connections \"$CONNS\" cache $CACHE_SIZE_MB MiB mix $MIX distribution $DISTRIBUTION repeats $REPEATS idle $IDLE duration $DURATION warmup $WARMUP checkpointer $CHECKPOINTER group commit $GROUP_COMMIT db $DB_DIR" >> "$LOG"
 
 # tee would hide the harness's exit status, so it is passed out by hand.
@@ -109,7 +109,7 @@ for size in $SIZES; do
   done
 done
 reverse() {
-  echo "$1" | tr ' ' '\n' | tac | tr '\n' ' '
+  echo "$1" | tr ' ' '\n' | awk '{ line[NR] = $0 } END { for (i = NR; i > 0; i--) print line[i] }' | tr '\n' ' '
 }
 for run in $(seq 1 "$REPEATS"); do
   if [ $((run % 2)) -eq 1 ]; then

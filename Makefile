@@ -27,9 +27,9 @@ install-sqlite:
 
 check-rust-version:
 	@echo "Checking Rust version..."
-	@if [ "$(shell printf '%s\n' "$(MINIMUM_RUST_VERSION)" "$(CURRENT_RUST_VERSION)" | sort -V | head -n1)" = "$(CURRENT_RUST_VERSION)" ]; then \
+	@if [ "$(shell printf '%s\n' "$(MINIMUM_RUST_VERSION)" "$(CURRENT_RUST_VERSION)" | sort -t. -k1,1n -k2,2n -k3,3n | head -n1)" = "$(CURRENT_RUST_VERSION)" ]; then \
 		echo "Rust version greater than $(MINIMUM_RUST_VERSION) is required. Current version is $(CURRENT_RUST_VERSION)."; \
-		if [ -n "$(RUSTUP)" ]; then \
+		if [ "$(RUSTUP)" != "" ]; then \
 			echo "Updating Rust..."; \
 			rustup update stable; \
 		else \

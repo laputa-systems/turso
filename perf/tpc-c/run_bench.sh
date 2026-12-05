@@ -113,25 +113,25 @@ echo "==> Running benchmark (turso): ${WAREHOUSES}W / ${CONNECTIONS}C / ${WARMUP
 parse_results() {
     local log="$1"
     local tpmc avg_new avg_pay avg_ord avg_del avg_slev
-    tpmc=$(grep -oP '[\d.]+(?= TpmC)' "$log" | tail -1)
-    avg_new=$(grep '  \[0\] sc:' "$log" | head -1 | grep -oP 'avg_rt: \K[\d.]+')
-    avg_pay=$(grep '  \[1\] sc:' "$log" | head -1 | grep -oP 'avg_rt: \K[\d.]+')
-    avg_ord=$(grep '  \[2\] sc:' "$log" | head -1 | grep -oP 'avg_rt: \K[\d.]+')
-    avg_del=$(grep '  \[3\] sc:' "$log" | head -1 | grep -oP 'avg_rt: \K[\d.]+')
-    avg_slev=$(grep '  \[4\] sc:' "$log" | head -1 | grep -oP 'avg_rt: \K[\d.]+')
+    tpmc=$(grep -oE '[0-9.]+ TpmC' "$log" | tail -1 | cut -d' ' -f1)
+    avg_new=$(grep '  \[0\] sc:' "$log" | head -1 | grep -oE 'avg_rt: [0-9.]+' | cut -d' ' -f2)
+    avg_pay=$(grep '  \[1\] sc:' "$log" | head -1 | grep -oE 'avg_rt: [0-9.]+' | cut -d' ' -f2)
+    avg_ord=$(grep '  \[2\] sc:' "$log" | head -1 | grep -oE 'avg_rt: [0-9.]+' | cut -d' ' -f2)
+    avg_del=$(grep '  \[3\] sc:' "$log" | head -1 | grep -oE 'avg_rt: [0-9.]+' | cut -d' ' -f2)
+    avg_slev=$(grep '  \[4\] sc:' "$log" | head -1 | grep -oE 'avg_rt: [0-9.]+' | cut -d' ' -f2)
     local sc_new lt_new sc_pay lt_pay sc_ord lt_ord sc_del lt_del sc_slev lt_slev
-    sc_new=$(grep '  \[0\] sc:' "$log" | head -1 | grep -oP 'sc:\K\d+')
-    lt_new=$(grep '  \[0\] sc:' "$log" | head -1 | grep -oP 'lt:\K\d+')
-    sc_pay=$(grep '  \[1\] sc:' "$log" | head -1 | grep -oP 'sc:\K\d+')
-    lt_pay=$(grep '  \[1\] sc:' "$log" | head -1 | grep -oP 'lt:\K\d+')
-    sc_ord=$(grep '  \[2\] sc:' "$log" | head -1 | grep -oP 'sc:\K\d+')
-    lt_ord=$(grep '  \[2\] sc:' "$log" | head -1 | grep -oP 'lt:\K\d+')
-    sc_del=$(grep '  \[3\] sc:' "$log" | head -1 | grep -oP 'sc:\K\d+')
-    lt_del=$(grep '  \[3\] sc:' "$log" | head -1 | grep -oP 'lt:\K\d+')
-    sc_slev=$(grep '  \[4\] sc:' "$log" | head -1 | grep -oP 'sc:\K\d+')
-    lt_slev=$(grep '  \[4\] sc:' "$log" | head -1 | grep -oP 'lt:\K\d+')
+    sc_new=$(grep '  \[0\] sc:' "$log" | head -1 | grep -oE 'sc:[0-9]+' | cut -d: -f2)
+    lt_new=$(grep '  \[0\] sc:' "$log" | head -1 | grep -oE 'lt:[0-9]+' | cut -d: -f2)
+    sc_pay=$(grep '  \[1\] sc:' "$log" | head -1 | grep -oE 'sc:[0-9]+' | cut -d: -f2)
+    lt_pay=$(grep '  \[1\] sc:' "$log" | head -1 | grep -oE 'lt:[0-9]+' | cut -d: -f2)
+    sc_ord=$(grep '  \[2\] sc:' "$log" | head -1 | grep -oE 'sc:[0-9]+' | cut -d: -f2)
+    lt_ord=$(grep '  \[2\] sc:' "$log" | head -1 | grep -oE 'lt:[0-9]+' | cut -d: -f2)
+    sc_del=$(grep '  \[3\] sc:' "$log" | head -1 | grep -oE 'sc:[0-9]+' | cut -d: -f2)
+    lt_del=$(grep '  \[3\] sc:' "$log" | head -1 | grep -oE 'lt:[0-9]+' | cut -d: -f2)
+    sc_slev=$(grep '  \[4\] sc:' "$log" | head -1 | grep -oE 'sc:[0-9]+' | cut -d: -f2)
+    lt_slev=$(grep '  \[4\] sc:' "$log" | head -1 | grep -oE 'lt:[0-9]+' | cut -d: -f2)
     local time_taken
-    time_taken=$(grep -oP '[\d.]+(?= seconds)' "$log" | tail -1)
+    time_taken=$(grep -oE '[0-9.]+ seconds' "$log" | tail -1 | cut -d' ' -f1)
     echo "$tpmc|$avg_new|$avg_pay|$avg_ord|$avg_del|$avg_slev|$sc_new|$lt_new|$sc_pay|$lt_pay|$sc_ord|$lt_ord|$sc_del|$lt_del|$sc_slev|$lt_slev|$time_taken"
 }
 
