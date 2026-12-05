@@ -58,7 +58,7 @@ for dmode in 0 1 2; do
         fi
 
         for run in $(seq 1 "$RUNS"); do
-            echo -n "  $sys_label $label run $run/$RUNS ... "
+            printf '%s' "  $sys_label $label run $run/$RUNS ... "
             tps=$(run_one "$bin" "$dmode")
             echo "$sys_label,$label,$run,$tps" >> "$RESULTS"
             echo "${tps} TPS"

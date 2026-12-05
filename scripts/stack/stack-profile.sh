@@ -85,7 +85,7 @@ overflows_under_lldb() {
     -k "thread backtrace -c 1000000" \
     -k "quit 1" \
     "$launcher" > "$workdir/lldb.txt" 2>&1 || true
-  grep -q "stop reason = EXC_BAD_ACCESS\|stop reason = signal SIGSEGV" "$workdir/lldb.txt"
+  grep -qE "stop reason = EXC_BAD_ACCESS|stop reason = signal SIGSEGV" "$workdir/lldb.txt"
 }
 
 if [ -n "$limit" ]; then

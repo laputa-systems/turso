@@ -80,7 +80,7 @@ echo "  Patches applied."
 echo "Building SQLRight..."
 cd SQLite/docker/src
 make clean 2>/dev/null || true
-make -j"$(nproc)"
+make -j"$(getconf _NPROCESSORS_ONLN)"
 echo "  Built: afl-fuzz, test-parser, query-minimizer"
 
 # Copy artifacts to build directory for easy access

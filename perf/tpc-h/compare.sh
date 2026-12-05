@@ -35,7 +35,7 @@ fi
 printf "%-8s %12s %12s %10s\n" "Query" "Main (ms)" "Current (ms)" "Delta"
 printf "%-8s %12s %12s %10s\n" "-----" "---------" "------------" "-----"
 
-for q in $(printf '%s\n' "${QUERY_PATHS[@]}" | sort -V); do
+for q in $(printf '%s\n' "${QUERY_PATHS[@]}" | awk -F/ '{ n = $NF; sub(/\.sql$/, "", n); print n "\t" $0 }' | sort -n | cut -f2-); do
     # Skip if first line contains LIMBO_SKIP
     if head -1 "$q" | grep -q "LIMBO_SKIP"; then
         continue

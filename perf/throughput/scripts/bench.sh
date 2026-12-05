@@ -55,14 +55,14 @@ DEVICE="$(df --output=source "$DB_DIR" | tail -1)"
 PARENT="$(lsblk -no PKNAME "$DEVICE" 2>/dev/null | head -1)"
 DISK="$(lsblk -dno MODEL "/dev/${PARENT:-$(basename "$DEVICE")}" 2>/dev/null | sed 's/ *$//')"
 FSTYPE="$(df --output=fstype "$DB_DIR" | tail -1)"
-echo "=== $(date) platform: $CPU, $(nproc) hardware threads, Linux $(uname -r), disk ${DISK:-unknown} ($FSTYPE on $DEVICE)" >> "$LOG"
+echo "=== $(date) platform: $CPU, $(getconf _NPROCESSORS_ONLN) hardware threads, Linux $(uname -r), disk ${DISK:-unknown} ($FSTYPE on $DEVICE)" >> "$LOG"
 echo "=== connections \"$CONNS\" repeats $REPEATS idle $IDLE duration $DURATION warmup $WARMUP batch $BATCH_SIZE checkpointer $CHECKPOINTER group commit $GROUP_COMMIT db $DB_DIR" >> "$LOG"
 
 for run in $(seq 1 "$REPEATS"); do
   if [ $((run % 2)) -eq 1 ]; then
     order="$CONNS"
   else
-    order="$(echo "$CONNS" | tr ' ' '\n' | tac | tr '\n' ' ')"
+    order="$(echo "$CONNS" | tr ' ' '\n' | awk '{ line[NR] = $0 } END { for (i = NR; i > 0; i--) print line[i] }' | tr '\n' ' ')"
   fi
   for conns in $order; do
     for engine in sqlite turso; do

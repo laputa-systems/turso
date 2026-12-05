@@ -52,7 +52,7 @@ get_limbo_skip_reason() {
 }
 
 get_sqlite_skip_line() {
-    grep -m1 "^-- SQLITE_SKIP\(.*\)\?$" "$1"
+    grep -m1 -E "^-- SQLITE_SKIP(.*)?$" "$1"
 }
 
 load_query_sql() {
@@ -148,7 +148,7 @@ run_queries() {
 
     local mode_exit_code=0
 
-    for query_file in $(ls "$QUERIES_DIR"/*.sql | sort -V); do
+    for query_file in $(ls "$QUERIES_DIR"/*.sql | awk -F/ '{ n = $NF; sub(/\.sql$/, "", n); print n "\t" $0 }' | sort -n | cut -f2-); do
         if [ ! -f "$query_file" ]; then
             echo "Warning: Skipping non-file item $query_file"
             echo "-----------------------------------------------------------"
@@ -275,7 +275,7 @@ if [ "$ANALYZE" != 0 ]; then
 
     echo "DIFF: WITH ANALYZE - WITHOUT ANALYZE" >> "$RESULTS_FILE"
     echo "query,limbo_delta_seconds,sqlite_delta_seconds" >> "$RESULTS_FILE"
-    for query_file in $(ls "$QUERIES_DIR"/*.sql | sort -V); do
+    for query_file in $(ls "$QUERIES_DIR"/*.sql | awk -F/ '{ n = $NF; sub(/\.sql$/, "", n); print n "\t" $0 }' | sort -n | cut -f2-); do
         if [ -f "$query_file" ]; then
             query_name=$(basename "$query_file")
             if head -n1 "$query_file" | grep -q "^-- LIMBO_SKIP: "; then
