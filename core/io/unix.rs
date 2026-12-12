@@ -9,7 +9,10 @@ use rustix::{
     fs::{self, FlockOperation},
 };
 use std::os::fd::RawFd;
+use std::os::unix::fs::OpenOptionsExt;
 use std::ptr::NonNull;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 use std::{io::ErrorKind, sync::Arc};
 #[cfg(feature = "fs")]
@@ -22,13 +25,46 @@ const MAX_PWRITE_LEN: usize = i32::MAX as usize;
 
 const MAX_IOV: usize = 1024;
 
-pub struct UnixIO {}
+pub struct UnixIO {
+    open_deadline: Option<Instant>,
+    opening: AtomicBool,
+}
 
 impl UnixIO {
     #[cfg(feature = "fs")]
     pub fn new() -> Result<Self> {
         debug!("Using IO backend 'syscall'");
-        Ok(Self {})
+        Ok(Self { open_deadline: None, opening: AtomicBool::new(false) })
+    }
+
+    /// Limits startup opens to regular files and retries file leases until the deadline.
+    pub fn with_open_deadline(deadline: Instant) -> Self {
+        Self { open_deadline: Some(deadline), opening: AtomicBool::new(true) }
+    }
+
+    /// Ends the startup policy after the caller finishes initializing its database.
+    pub fn finish_open(&self) {
+        self.opening.store(false, Ordering::Relaxed);
+    }
+
+    fn open_deadline(&self) -> Option<Instant> {
+        self.open_deadline.filter(|_| self.opening.load(Ordering::Relaxed))
+    }
+
+    fn open_regular_file(options: &mut std::fs::OpenOptions, path: &str, deadline: Instant) -> std::io::Result<std::fs::File> {
+        options.custom_flags(libc::O_NONBLOCK);
+        loop {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if remaining.is_zero() { return Err(ErrorKind::TimedOut.into()); }
+            match options.open(path) {
+                Ok(file) if file.metadata()?.is_file() => return Ok(file),
+                Ok(_) => return Err(ErrorKind::InvalidInput.into()),
+                Err(error) if error.kind() == ErrorKind::WouldBlock => {
+                    std::thread::sleep(remaining.min(Duration::from_millis(5)));
+                }
+                Err(error) => return Err(error),
+            }
+        }
     }
 }
 
@@ -57,7 +93,10 @@ impl IO for UnixIO {
             file.create(flags.contains(OpenFlags::Create));
         }
 
-        let file = file.open(path).map_err(|e| io_error(e, "open"))?;
+        let file = match self.open_deadline() {
+            Some(deadline) => Self::open_regular_file(&mut file, path, deadline),
+            None => file.open(path),
+        }.map_err(|e| io_error(e, "open"))?;
 
         #[allow(clippy::arc_with_non_send_sync)]
         let unix_file = Arc::new(UnixFile {
@@ -79,6 +118,9 @@ impl IO for UnixIO {
 
     #[instrument(err, skip_all, level = Level::TRACE)]
     fn step(&self) -> Result<()> {
+        if self.open_deadline().is_some_and(|deadline| Instant::now() >= deadline) {
+            return Err(io_error(ErrorKind::TimedOut.into(), "database startup"));
+        }
         Ok(())
     }
 }
