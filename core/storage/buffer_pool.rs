@@ -457,10 +457,6 @@ mod arena {
         if ptr == libc::MAP_FAILED {
             panic!("mmap failed: {}", std::io::Error::last_os_error());
         }
-        #[cfg(target_os = "linux")]
-        {
-            libc::madvise(ptr, len, libc::MADV_HUGEPAGE);
-        }
         ptr as *mut u8
     }
 
