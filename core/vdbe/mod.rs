@@ -78,7 +78,7 @@ use crate::{
 use crate::{
     AtomicBool, CaptureDataChangesInfo, Connection, MvStore, Result, Statement, TransactionState,
 };
-use branches::{mark_unlikely, unlikely};
+use crate::branches::{mark_unlikely, unlikely};
 use builder::{CursorKey, QueryMode};
 use execute::{
     InsnFunction, InsnFunctionStepResult, OpIdxDeleteState, OpIntegrityCheckState,

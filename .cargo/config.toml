@@ -81,3 +81,6 @@ rustflags = [
   "-C",
   "link-args=-Wl,-z,max-page-size=16384",
 ]
+
+[registries.mycrates]
+index = "sparse+https://crates.17166969.xyz/current/registry/"

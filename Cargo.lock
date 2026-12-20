@@ -3346,6 +3346,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "laputa-rustix"
+version = "1.1.7"
+source = "sparse+https://crates.17166969.xyz/current/registry/"
+checksum = "dace3c14e2e7edfedb353b425aa38b84b9f9dff536f2e450d07b31ed239afa2e"
+dependencies = [
+ "bitflags 2.9.4",
+ "errno",
+ "libc",
+ "linux-raw-sys 0.12.1",
+]
+
+[[package]]
 name = "lazy-regex"
 version = "3.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3597,6 +3609,12 @@ name = "linux-raw-sys"
 version = "0.9.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fe7db12097d22ec582439daf8618b8fdd1a7bef6270e9af3b1ebcd30893cf413"
+
+[[package]]
+name = "linux-raw-sys"
+version = "0.12.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "litemap"
@@ -7243,6 +7261,7 @@ dependencies = [
  "icu_locale",
  "intrusive-collections",
  "io-uring",
+ "laputa-rustix",
  "libc",
  "libloading 0.8.6",
  "libm",
@@ -7266,7 +7285,6 @@ dependencies = [
  "rstest",
  "rusqlite",
  "rustc-hash 2.1.1",
- "rustix 1.0.7",
  "ryu",
  "serde",
  "serde_json",

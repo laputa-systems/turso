@@ -5,7 +5,7 @@ use crate::sync::Mutex;
 use crate::sync::OnceLock;
 use crate::types::IOResultOr;
 use crate::{turso_assert, turso_assert_greater_than, turso_debug_assert};
-use branches::mark_unlikely;
+use crate::branches::mark_unlikely;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::array;
 use std::collections::BTreeMap;

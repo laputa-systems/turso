@@ -25,7 +25,7 @@
 //! When `test()` is called with a different batch number than the current `i_batch`, all
 //! values in the fresh list are consolidated into the consolidated set.
 
-use branches::mark_unlikely;
+use crate::branches::mark_unlikely;
 
 use crate::alloc::vec;
 use crate::alloc::*;

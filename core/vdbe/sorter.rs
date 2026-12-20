@@ -1,7 +1,7 @@
 use crate::ast::SortOrder;
 use crate::types::IOResultOr;
 use crate::{turso_assert, turso_assert_eq};
-use branches::mark_unlikely;
+use crate::branches::mark_unlikely;
 
 use crate::sync::RwLock;
 use crate::sync::{atomic, Arc};

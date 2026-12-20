@@ -16,7 +16,7 @@ use crate::{
     vdbe::metrics::HashJoinMetrics,
     CompletionError, Numeric, Result,
 };
-use branches::{mark_unlikely, unlikely};
+use crate::branches::{mark_unlikely, unlikely};
 use rapidhash::fast::RapidHasher;
 use std::{cell::RefCell, hash::Hasher};
 use turso_macros::{turso_assert_eq, AtomicEnum};
