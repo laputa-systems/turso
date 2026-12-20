@@ -3930,7 +3930,7 @@ macro_rules! return_if_io {
             Ok(IOResult::Done(v)) => v,
             Ok(IOResult::IO(io)) => return Ok(IOResult::IO(io)),
             Err(err) => {
-                crate::branches::mark_unlikely();
+                $crate::branches::mark_unlikely();
                 // Polymorphic over boxed and unboxed LimboError contexts.
                 return Err(err.into());
             }
