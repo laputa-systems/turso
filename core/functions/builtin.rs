@@ -30,7 +30,7 @@ use crate::vdbe::array::{
 use crate::vdbe::{registers_to_ref_values, Register};
 use crate::{LimboError, Value, ValueRef};
 use bigdecimal::Zero;
-use branches::{mark_unlikely, unlikely};
+use crate::branches::{mark_unlikely, unlikely};
 use std::borrow::Cow;
 use std::sync::atomic::Ordering;
 

@@ -91,7 +91,7 @@ use crate::{
     function::{AggFunc, MathFunc, MathFuncArity, ScalarFunc, VectorFunc},
     translate::emitter::TransactionMode,
 };
-use branches::{mark_unlikely, unlikely};
+use crate::branches::{mark_unlikely, unlikely};
 use either::Either;
 use smallvec::SmallVec;
 use std::any::Any;
@@ -2114,7 +2114,7 @@ fn op_column_fetch(
     match ValueIterator::new(payload)?.nth_into_register(column, &mut state.registers[dest]) {
         Some(result) => result?,
         None => {
-            branches::mark_unlikely();
+            crate::branches::mark_unlikely();
             // The record has fewer columns than expected.
             apply_column_default(default, &mut state.registers[dest])?;
         }
@@ -2231,7 +2231,7 @@ fn op_column_fetch_other(
                         return Ok(InsnFunctionStepResult::Step);
                     }
                     None => {
-                        branches::mark_unlikely();
+                        crate::branches::mark_unlikely();
                         // record has fewer columns than expected
                     }
                 };
@@ -2332,7 +2332,7 @@ fn op_column_range_fetch(
     let filled = ValueIterator::new(payload)?
         .decode_into_registers_after(start_column, &mut state.registers[dest..dest + count])?;
     if filled < count {
-        branches::mark_unlikely();
+        crate::branches::mark_unlikely();
         // The record has fewer columns than expected.
         for (default, reg) in defaults[filled..]
             .iter()
@@ -2514,7 +2514,7 @@ fn op_column_range_fetch_other(
                 )?
             };
             if filled < count {
-                branches::mark_unlikely();
+                crate::branches::mark_unlikely();
                 // The record has fewer columns than expected.
                 for (default, reg) in defaults[filled..]
                     .iter()

@@ -1,5 +1,5 @@
 use crate::types::IOResultOr;
-use branches::{mark_unlikely, unlikely};
+use crate::branches::{mark_unlikely, unlikely};
 use rustc_hash::FxHashMap as HashMap;
 #[cfg(debug_assertions)]
 use rustc_hash::FxHashSet as HashSet;

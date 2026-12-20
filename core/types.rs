@@ -1,6 +1,6 @@
 use crate::ast::SortOrder;
 use crate::turso_debug_assert;
-use branches::{mark_unlikely, unlikely};
+use crate::branches::{mark_unlikely, unlikely};
 use either::Either;
 use turso_ext::{AggCtx, ContextDestructor, FinalizeFunction, StepFunction, ValueDestructor};
 
@@ -3930,7 +3930,7 @@ macro_rules! return_if_io {
             Ok(IOResult::Done(v)) => v,
             Ok(IOResult::IO(io)) => return Ok(IOResult::IO(io)),
             Err(err) => {
-                branches::mark_unlikely();
+                crate::branches::mark_unlikely();
                 // Polymorphic over boxed and unboxed LimboError contexts.
                 return Err(err.into());
             }

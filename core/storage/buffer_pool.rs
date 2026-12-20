@@ -1,4 +1,4 @@
-use branches::unlikely;
+use crate::branches::unlikely;
 
 use super::{slot_bitmap::AtomicSlotBitmap, sqlite3_ondisk::WAL_FRAME_HEADER_SIZE};
 use crate::io::TEMP_BUFFER_CACHE;

@@ -13,6 +13,7 @@
 #![recursion_limit = "256"]
 
 pub mod alloc;
+pub mod branches;
 pub use turso_ast as ast;
 pub mod busy;
 pub mod cdc;

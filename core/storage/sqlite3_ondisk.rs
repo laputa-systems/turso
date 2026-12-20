@@ -49,7 +49,7 @@ use crate::{
     types::{IOCompletions, IOResult},
     util::IOExt as _,
 };
-use branches::{mark_unlikely, unlikely};
+use crate::branches::{mark_unlikely, unlikely};
 use bytemuck::{Pod, Zeroable};
 use pack1::{I32BE, U16BE, U32BE};
 use tracing::{instrument, Level};
